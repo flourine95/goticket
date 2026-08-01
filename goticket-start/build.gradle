@@ -3,7 +3,10 @@ plugins {
 }
 
 dependencies {
+	developmentOnly platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+
 	implementation project(':goticket-controller')
+	implementation project(':goticket-infrastructure')
 
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
