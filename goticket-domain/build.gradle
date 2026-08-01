@@ -1,0 +1,3 @@
+dependencies {
+	// Domain Layer - Pure Java (No Spring Web or JPA)
+}

@@ -1,0 +1,6 @@
+dependencies {
+	implementation project(':goticket-domain')
+	implementation project(':goticket-infrastructure')
+
+	implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
+}
