@@ -3,26 +3,44 @@ import { check, sleep } from 'k6';
 
 export const options = {
   stages: [
-    { duration: '30s', target: 50 },  // Ramp-up to 50 VUs over 30s
-    { duration: '1m', target: 200 },  // Spike to 200 VUs over 1m
-    { duration: '30s', target: 0 },   // Ramp-down to 0 VUs
+    { duration: '15s', target: 50 },   // Ramp-up to 50 VUs
+    { duration: '30s', target: 200 },  // High concurrency spike to 200 VUs
+    { duration: '15s', target: 0 },    // Ramp-down
   ],
   thresholds: {
-    http_req_duration: ['p(95)<500'], // 95% of requests must complete within 500ms
-    http_req_failed: ['rate<0.01'],   // Error rate must be less than 1%
+    http_req_duration: ['p(95)<100'],  // 95% of requests must complete within 100ms
   },
 };
 
 const BASE_URL = __ENV.TARGET_URL || 'http://localhost:8080';
 
 export default function () {
-  // Health check endpoint benchmark
-  const res = http.get(`${BASE_URL}/actuator/health`);
+  const ticketId = 100;
+  const userId = Math.floor(Math.random() * 100000) + 1;
 
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'health status UP': (r) => r.json('status') === 'UP',
+  // 1. Read Ticket Detail (L1/L2 Cache Test)
+  const getRes = http.get(`${BASE_URL}/api/v1/tickets/${ticketId}`);
+  check(getRes, {
+    'get ticket status is 200': (r) => r.status === 200,
   });
 
-  sleep(1);
+  // 2. High Concurrency Order Flash Sale (Redis Lua + Kafka Test)
+  const payload = JSON.stringify({
+    userId: userId,
+    ticketId: ticketId,
+    quantity: 1,
+  });
+
+  const params = {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  };
+
+  const orderRes = http.post(`${BASE_URL}/api/v1/orders`, payload, params);
+  check(orderRes, {
+    'order status is 200 or 400': (r) => r.status === 200 || r.status === 400,
+  });
+
+  sleep(0.05); // 50ms pause between iterations per virtual user
 }
