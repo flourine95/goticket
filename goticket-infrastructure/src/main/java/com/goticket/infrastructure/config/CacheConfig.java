@@ -17,6 +17,7 @@ public class CacheConfig {
                 .initialCapacity(100)
                 .maximumSize(10_000)
                 .expireAfterWrite(10, TimeUnit.SECONDS)
+                .recordStats()
                 .build();
     }
 }
