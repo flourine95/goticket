@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!--
+        Extend Spring Boot's default logback config.
+        Spring Boot 4 injects traceId/spanId via logging.pattern.correlation
+        into the CONSOLE_LOG_PATTERN automatically when Micrometer Tracing is on classpath.
+        We just need to use the base config and let Spring Boot handle MDC injection.
+    -->
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <!-- Application package — keep at INFO -->
+    <logger name="com.goticket" level="INFO"/>
+
+    <!-- Reduce noise from Kafka internals -->
+    <logger name="org.apache.kafka" level="WARN"/>
+    <logger name="org.apache.kafka.clients.producer.ProducerConfig" level="ERROR"/>
+    <logger name="org.apache.kafka.clients.consumer.ConsumerConfig" level="ERROR"/>
+</configuration>

@@ -3,10 +3,17 @@ global:
   evaluation_interval: 5s
 
 scrape_configs:
+  # Scrape Spring Boot app metrics
   - job_name: 'goticket-app'
     metrics_path: '/actuator/prometheus'
     scrape_interval: 5s
     static_configs:
-      - targets: ['goticket-app:8080']
+      - targets: ['host.docker.internal:8080', 'goticket-app:8080']
         labels:
           application: 'goticket'
+          env: 'local'
+
+  # Scrape Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

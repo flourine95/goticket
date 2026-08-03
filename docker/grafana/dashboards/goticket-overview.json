@@ -1,0 +1,100 @@
+{
+  "uid": "goticket-overview",
+  "title": "GoTicket — Application Overview",
+  "tags": ["goticket", "spring-boot"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP Request Rate (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(http_server_requests_seconds_count{application=\"goticket\"}[1m])",
+        "legendFormat": "{{method}} {{uri}} {{status}}"
+      }]
+    },
+    {
+      "id": 2,
+      "title": "HTTP P99 Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "histogram_quantile(0.99, rate(http_server_requests_seconds_bucket{application=\"goticket\"}[1m])) * 1000",
+        "legendFormat": "p99 {{uri}}"
+      }]
+    },
+    {
+      "id": 3,
+      "title": "HTTP Error Rate (4xx/5xx)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(http_server_requests_seconds_count{application=\"goticket\", status=~\"4..|5..\"}[1m])",
+        "legendFormat": "{{status}} {{uri}}"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "JVM Heap Used (MB)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "jvm_memory_used_bytes{application=\"goticket\", area=\"heap\"} / 1024 / 1024",
+        "legendFormat": "{{id}}"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "Kafka Template — Send Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(spring_kafka_template_seconds_count{application=\"goticket\"}[1m])",
+        "legendFormat": "kafka send {{result}}"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Log Events by Level",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(logback_events_total{application=\"goticket\", level=\"error\"}[1m])",
+          "legendFormat": "ERROR"
+        },
+        {
+          "expr": "rate(logback_events_total{application=\"goticket\", level=\"warn\"}[1m])",
+          "legendFormat": "WARN"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Application Logs (Loki)",
+      "type": "logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 24 },
+      "datasource": "Loki",
+      "targets": [{
+        "expr": "{container=\"goticket-app\"}",
+        "maxLines": 100
+      }],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

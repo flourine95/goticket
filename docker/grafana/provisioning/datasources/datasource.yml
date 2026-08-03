@@ -7,3 +7,25 @@ datasources:
     url: http://prometheus:9090
     isDefault: true
     editable: true
+    jsonData:
+      timeInterval: '5s'
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: true
+    jsonData:
+      # Liên kết log với trace trong Grafana — click vào traceId trong log sẽ mở Zipkin
+      derivedFields:
+        - datasourceUid: zipkin
+          matcherRegex: 'traceId=([a-f0-9]+)'
+          name: TraceID
+          url: '$${__value.raw}'
+
+  - name: Zipkin
+    uid: zipkin
+    type: zipkin
+    access: proxy
+    url: http://zipkin:9411
+    editable: true

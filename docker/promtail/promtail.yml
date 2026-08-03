@@ -1,0 +1,40 @@
+server:
+  http_listen_port: 9080
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # Đọc stdout/stderr của tất cả container Docker
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    relabel_configs:
+      # Lấy container name làm label
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container'
+      # Lấy image label
+      - source_labels: ['__meta_docker_container_image']
+        target_label: 'image'
+      # Chỉ lấy log từ container goticket-app (bỏ qua infra containers)
+      - source_labels: ['__meta_docker_container_name']
+        regex: '.*(goticket-app).*'
+        action: keep
+    pipeline_stages:
+      # Parse log format: "2026-08-02 23:35:08.508 INFO  [thread] logger [traceId=xxx, spanId=yyy] - message"
+      - regex:
+          expression: '(?P<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})\s+(?P<level>\w+)\s+\[(?P<thread>[^\]]+)\]\s+(?P<logger>\S+)\s+\[traceId=(?P<traceId>[^,]*),\s*spanId=(?P<spanId>[^\]]*)\]'
+      # Dùng timestamp từ log thay vì thời gian ingest
+      - timestamp:
+          source: timestamp
+          format: '2006-01-02 15:04:05.000'
+      # Đưa level, traceId, spanId thành Loki label để filter nhanh
+      - labels:
+          level:
+          traceId:
+          spanId:

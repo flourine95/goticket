@@ -55,10 +55,14 @@ services:
       KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
 
+  # ─── Observability Stack ────────────────────────────────────────────────────
+
   prometheus:
     image: prom/prometheus:latest
     container_name: goticket-prometheus
     restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "9091:9090"
     volumes:
@@ -68,6 +72,37 @@ services:
       - '--storage.tsdb.path=/prometheus'
       - '--web.console.libraries=/usr/share/prometheus/console_libraries'
       - '--web.console.templates=/usr/share/prometheus/consoles'
+
+  # Zipkin: distributed trace UI — xem từng request đi qua bao nhiêu span
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: goticket-zipkin
+    restart: always
+    ports:
+      - "9411:9411"
+
+  # Loki: log aggregator nhẹ (thay thế ELK)
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: goticket-loki
+    restart: always
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki_data:/loki
+
+  # Promtail: agent đọc log stdout của app và đẩy vào Loki
+  promtail:
+    image: grafana/promtail:3.5.0
+    container_name: goticket-promtail
+    restart: always
+    volumes:
+      - ./docker/promtail/promtail.yml:/etc/promtail/promtail.yml
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: -config.file=/etc/promtail/promtail.yml
+    depends_on:
+      - loki
 
   grafana:
     image: grafana/grafana:latest
@@ -79,11 +114,16 @@ services:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
+      # Enable Zipkin tracing plugin
+      - GF_FEATURE_TOGGLES_ENABLE=traceqlEditor
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning
+      - ./docker/grafana/dashboards:/etc/grafana/dashboards
       - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
+      - loki
+      - zipkin
 
   goticket-app:
     build:
@@ -100,6 +140,7 @@ services:
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
     depends_on:
       postgres:
         condition: service_healthy
@@ -112,3 +153,4 @@ volumes:
   postgres_data:
   redis_data:
   grafana_data:
+  loki_data:
