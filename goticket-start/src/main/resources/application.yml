@@ -29,7 +29,11 @@ spring:
       port: ${SPRING_REDIS_PORT:6379}
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    # Producer serializer is configured via KafkaConfig.java (JacksonJsonSerializer, Spring Kafka 4)
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        spring.json.add.type.headers: false
     consumer:
       group-id: order_group
       auto-offset-reset: earliest

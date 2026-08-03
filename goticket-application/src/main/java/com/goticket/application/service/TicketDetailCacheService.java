@@ -23,20 +23,16 @@ public class TicketDetailCacheService {
     private static final String LOCK_TICKET_KEY_PREFIX = "LOCK_TICKET:";
 
     private final Cache<Long, TicketDetailCache> localCache;
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedisTemplate<String, TicketDetailCache> ticketDetailCacheRedisTemplate;
     private final RedissonClient redissonClient;
     private final TicketRepository ticketRepository;
-
-    private final tools.jackson.databind.ObjectMapper objectMapper = tools.jackson.databind.json.JsonMapper.shared();
 
     public TicketDetailCache getTicketDetail(Long ticketId, Long versionUser) {
         // 1. Check L1 Local Cache (Caffeine)
         TicketDetailCache localData = localCache.getIfPresent(ticketId);
-        if (localData != null) {
-            if (versionUser == null || versionUser <= localData.getVersion()) {
-                log.debug("L1 Cache Hit for ticketId={}", ticketId);
-                return localData;
-            }
+        if (localData != null && (versionUser == null || versionUser <= localData.getVersion())) {
+            log.debug("L1 Cache Hit for ticketId={}", ticketId);
+            return localData;
         }
 
         // 2. Check L2 Redis Cache & Mutex Lock if Missed
@@ -47,11 +43,8 @@ public class TicketDetailCacheService {
         String redisKey = REDIS_TICKET_KEY_PREFIX + ticketId;
 
         // Check L2 Redis
-        Object rawData = redisTemplate.opsForValue().get(redisKey);
-        if (rawData != null) {
-            TicketDetailCache redisData = (rawData instanceof TicketDetailCache)
-                    ? (TicketDetailCache) rawData
-                    : objectMapper.convertValue(rawData, TicketDetailCache.class);
+        TicketDetailCache redisData = ticketDetailCacheRedisTemplate.opsForValue().get(redisKey);
+        if (redisData != null) {
             localCache.put(ticketId, redisData);
             log.debug("L2 Redis Cache Hit for ticketId={}", ticketId);
             return redisData;
@@ -63,11 +56,8 @@ public class TicketDetailCacheService {
         try {
             if (lock.tryLock(1, 5, TimeUnit.SECONDS)) {
                 // Double-check L2 Redis
-                rawData = redisTemplate.opsForValue().get(redisKey);
-                if (rawData != null) {
-                    TicketDetailCache redisData = (rawData instanceof TicketDetailCache)
-                            ? (TicketDetailCache) rawData
-                            : objectMapper.convertValue(rawData, TicketDetailCache.class);
+                redisData = ticketDetailCacheRedisTemplate.opsForValue().get(redisKey);
+                if (redisData != null) {
                     localCache.put(ticketId, redisData);
                     return redisData;
                 }
@@ -78,14 +68,14 @@ public class TicketDetailCacheService {
                     return null;
                 }
 
-                // Populate Cache with timestamp & version
-                TicketDetailCache redisData = TicketDetailCache.builder()
+                // Populate Cache
+                redisData = TicketDetailCache.builder()
                         .ticket(dbTicket)
                         .version(dbTicket.getVersion() != null ? dbTicket.getVersion() : System.currentTimeMillis())
                         .cacheTime(Instant.now())
                         .build();
 
-                redisTemplate.opsForValue().set(redisKey, redisData, 30, TimeUnit.MINUTES);
+                ticketDetailCacheRedisTemplate.opsForValue().set(redisKey, redisData, 30, TimeUnit.MINUTES);
                 localCache.put(ticketId, redisData);
                 log.info("Loaded ticket details from DB for ticketId={}", ticketId);
                 return redisData;
