@@ -1,6 +1,10 @@
+plugins {
+	id 'java-library'
+}
+
 dependencies {
-	implementation project(':goticket-domain')
-	implementation project(':goticket-infrastructure')
+	api project(':goticket-domain')
+	api project(':goticket-infrastructure')
 
 	implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
 }

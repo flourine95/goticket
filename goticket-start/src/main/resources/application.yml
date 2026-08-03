@@ -1,6 +1,11 @@
 spring:
   application:
     name: goticket
+  devtools:
+    add-properties: false
+  threads:
+    virtual:
+      enabled: false  # Brave MDC uses ThreadLocal — virtual threads don't inherit parent ThreadLocals
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/goticket}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
@@ -9,10 +14,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
   flyway:
     enabled: true
@@ -24,9 +29,18 @@ spring:
       port: ${SPRING_REDIS_PORT:6379}
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    # Producer serializer is configured via KafkaConfig.java (JacksonJsonSerializer, Spring Kafka 4)
+    consumer:
+      group-id: order_group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.goticket.domain.dto.OrderMessage
 
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${SERVER_PORT:8080}
 
 management:
   endpoints:
@@ -38,3 +52,14 @@ management:
       show-details: always
     prometheus:
       enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+
+logging:
+  pattern:
+    correlation: "[traceId=%X{traceId:-},spanId=%X{spanId:-}] "
+  include-application-name: false

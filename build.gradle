@@ -1,5 +1,6 @@
 plugins {
 	id 'org.springframework.boot' version '4.1.0' apply false
+	id 'io.spring.dependency-management' version '1.1.7' apply false
 	id 'java'
 }
 
@@ -14,6 +15,7 @@ allprojects {
 
 subprojects {
 	apply plugin: 'java'
+	apply plugin: 'io.spring.dependency-management'
 
 	java {
 		toolchain {
@@ -25,9 +27,9 @@ subprojects {
 		implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
 		annotationProcessor platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
 
-		compileOnly 'org.projectlombok:lombok'
-		annotationProcessor 'org.projectlombok:lombok'
-		testCompileOnly 'org.projectlombok:lombok'
-		testAnnotationProcessor 'org.projectlombok:lombok'
+		compileOnly 'org.projectlombok:lombok:1.18.36'
+		annotationProcessor 'org.projectlombok:lombok:1.18.36'
+		testCompileOnly 'org.projectlombok:lombok:1.18.36'
+		testAnnotationProcessor 'org.projectlombok:lombok:1.18.36'
 	}
 }
